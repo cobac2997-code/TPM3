@@ -1,0 +1,57 @@
+// TerraPulse - Bio-Habitat & Rare Specimen Lab
+// Relasi 1-to-Many:
+// - satu User memiliki banyak Specimen (ownership)
+// - satu Biome memiliki banyak Specimen
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int        @id @default(autoincrement())
+  name      String?    @db.VarChar(100)
+  email     String     @unique @db.VarChar(120)
+  password  String     @db.VarChar(255)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  specimens Specimen[]
+
+  @@map("users")
+}
+
+model Biome {
+  id          Int        @id @default(autoincrement())
+  name        String     @unique @db.VarChar(80)
+  description String?    @db.VarChar(255)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  specimens   Specimen[]
+
+  @@map("biomes")
+}
+
+model Specimen {
+  id           Int      @id @default(autoincrement())
+  name         String   @db.VarChar(120)
+  humidity     Int
+  temperature  Float
+  curatorEmail String   @db.VarChar(120)
+  status       String   @default("Optimal") @db.VarChar(20) // Optimal | Needs Mist | Critical
+  notes        String?  @db.VarChar(255)
+  imagePath    String?  @db.VarChar(255)
+  biomeId      Int
+  biome        Biome    @relation(fields: [biomeId], references: [id], onDelete: Restrict)
+  userId       Int
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([biomeId])
+  @@index([userId])
+  @@map("specimens")
+}

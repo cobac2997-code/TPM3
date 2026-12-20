@@ -1,0 +1,42 @@
+{
+  "name": "tpm-be-miniproject3-terrapulse",
+  "version": "3.0.0",
+  "description": "TerraPulse - REST API (Express.js + MySQL + Prisma + JWT + Multer + Nodemailer) untuk BNCC TPM Back End Mini Project 3",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:seed": "prisma db seed",
+    "db:reset": "prisma migrate reset",
+    "db:studio": "prisma studio"
+  },
+  "prisma": {
+    "seed": "node prisma/seed.js"
+  },
+  "keywords": [
+    "bncc",
+    "tpm",
+    "express",
+    "prisma",
+    "mysql",
+    "rest-api"
+  ],
+  "author": "Hafizh Syahputra",
+  "license": "MIT",
+  "dependencies": {
+    "@prisma/client": "^6.19.3",
+    "bcrypt": "^6.0.0",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "jsonwebtoken": "^9.0.3",
+    "multer": "^2.5.0",
+    "nodemailer": "^10.6.8"
+  },
+  "devDependencies": {
+    "prisma": "^6.19.3"
+  }
+}

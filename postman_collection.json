@@ -1,0 +1,702 @@
+{
+  "info": {
+    "name": "TerraPulse API - Mini Project 3",
+    "description": "Koleksi pengujian REST API TerraPulse Week 3 (JWT Auth, Rate Limiting, Multer Image Upload, Ownership 403, Nodemailer/Mailtrap). Jalankan database migrate & seed terlebih dahulu, lalu jalankan folder secara berurutan lewat Collection Runner.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api" },
+    { "key": "userAEmail", "value": "" },
+    { "key": "userBEmail", "value": "" },
+    { "key": "tokenA", "value": "" },
+    { "key": "tokenB", "value": "" },
+    { "key": "specimenId", "value": "" },
+    { "key": "biomeId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Health & Public Biomes",
+      "item": [
+        {
+          "name": "GET Health Check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"success = true\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/health", "host": ["{{baseUrl}}"], "path": ["health"] }
+          }
+        },
+        {
+          "name": "GET All Biomes (Public)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Minimal 5 biome tersedia\", () => pm.expect(pm.response.json().data.length).to.be.at.least(5));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/biomes", "host": ["{{baseUrl}}"], "path": ["biomes"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Autentikasi & JWT",
+      "item": [
+        {
+          "name": "POST Register User A (Positif)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const unique = Date.now() + '.' + Math.floor(Math.random() * 1000);",
+                  "pm.collectionVariables.set('userAEmail', `kurator.a.${unique}@terrapulse.lab`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"User terbuat tanpa password\", () => {",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(d.user).to.have.property('id');",
+                  "  pm.expect(d.user).to.not.have.property('password');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Kurator Alpha\",\n  \"email\": \"{{userAEmail}}\",\n  \"password\": \"rahasia123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth", "register"] }
+          }
+        },
+        {
+          "name": "POST Register User B (Positif)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const unique = Date.now() + '.' + Math.floor(Math.random() * 1000);",
+                  "pm.collectionVariables.set('userBEmail', `kurator.b.${unique}@terrapulse.lab`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"success = true\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Kurator Beta\",\n  \"email\": \"{{userBEmail}}\",\n  \"password\": \"rahasia123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth", "register"] }
+          }
+        },
+        {
+          "name": "POST Register Email Duplikat (Negatif -> 409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"success = false\", () => pm.expect(pm.response.json().success).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Duplikat\",\n  \"email\": \"{{userAEmail}}\",\n  \"password\": \"rahasia123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth", "register"] }
+          }
+        },
+        {
+          "name": "POST Register Password Terlalu Pendek (Negatif -> 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Ada error pada field password\", () => pm.expect(pm.response.json().errors).to.have.property('password'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"short.pass@terrapulse.lab\",\n  \"password\": \"123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth", "register"] }
+          }
+        },
+        {
+          "name": "POST Login User A (Positif -> Simpan tokenA)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"Token JWT diterima\", () => pm.expect(d.token).to.be.a('string').and.not.empty);",
+                  "pm.collectionVariables.set('tokenA', d.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userAEmail}}\",\n  \"password\": \"rahasia123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] }
+          }
+        },
+        {
+          "name": "POST Login User B (Positif -> Simpan tokenB)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"Token JWT diterima\", () => pm.expect(d.token).to.be.a('string').and.not.empty);",
+                  "pm.collectionVariables.set('tokenB', d.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userBEmail}}\",\n  \"password\": \"rahasia123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] }
+          }
+        },
+        {
+          "name": "POST Login Password Salah (Negatif -> 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"success = false\", () => pm.expect(pm.response.json().success).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userAEmail}}\",\n  \"password\": \"salahpassword\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] }
+          }
+        },
+        {
+          "name": "GET Auth Me dengan Token A (Positif -> 200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Email cocok dengan User A\", () => pm.expect(pm.response.json().data.user.email).to.eql(pm.collectionVariables.get('userAEmail')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenA}}" }],
+            "url": { "raw": "{{baseUrl}}/auth/me", "host": ["{{baseUrl}}"], "path": ["auth", "me"] }
+          }
+        },
+        {
+          "name": "GET Auth Me Tanpa Token (Negatif -> 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/auth/me", "host": ["{{baseUrl}}"], "path": ["auth", "me"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Specimens Protected & Ownership",
+      "item": [
+        {
+          "name": "GET Specimens Tanpa Token (Negatif -> 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/specimens", "host": ["{{baseUrl}}"], "path": ["specimens"] }
+          }
+        },
+        {
+          "name": "GET Specimens Token Invalid (Negatif -> 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer token.palsu.invalid" }],
+            "url": { "raw": "{{baseUrl}}/specimens", "host": ["{{baseUrl}}"], "path": ["specimens"] }
+          }
+        },
+        {
+          "name": "GET Specimens Dengan Token A (Positif -> 200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Data array spesimen diterima\", () => pm.expect(pm.response.json().data).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenA}}" }],
+            "url": { "raw": "{{baseUrl}}/specimens", "host": ["{{baseUrl}}"], "path": ["specimens"] }
+          }
+        },
+        {
+          "name": "POST Specimen oleh User A (Positif -> Simpan specimenId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", () => pm.response.to.have.status(201));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"Pemilik tercatat sesuai token\", () => pm.expect(d.user.email).to.eql(pm.collectionVariables.get('userAEmail')));",
+                  "pm.collectionVariables.set('specimenId', d.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{tokenA}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nepenthes Attenboroughii #01\",\n  \"biomeId\": 1,\n  \"humidity\": 86,\n  \"temperature\": 19.5,\n  \"curatorEmail\": \"{{userAEmail}}\",\n  \"status\": \"Optimal\",\n  \"notes\": \"Dibuat oleh User A untuk uji ownership\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/specimens", "host": ["{{baseUrl}}"], "path": ["specimens"] }
+          }
+        },
+        {
+          "name": "POST Specimen Upload Gambar form-data (Multer)",
+          "description": "Gunakan tab Body -> form-data dan pilih file gambar (JPG/PNG/WEBP/GIF) pada key 'image' saat menguji upload secara manual di Postman.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", () => pm.response.to.have.status(201));",
+                  "const d = pm.response.json().data;",
+                  "pm.collectionVariables.set('specimenId', d.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenA}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "name", "value": "Dracula Simia #07", "type": "text" },
+                { "key": "biomeId", "value": "1", "type": "text" },
+                { "key": "humidity", "value": "88", "type": "text" },
+                { "key": "temperature", "value": "18.5", "type": "text" },
+                { "key": "curatorEmail", "value": "{{userAEmail}}", "type": "text" },
+                { "key": "status", "value": "Optimal", "type": "text" },
+                { "key": "notes", "value": "Upload foto spesimen via Multer", "type": "text" },
+                { "key": "image", "type": "file", "src": [] }
+              ]
+            },
+            "url": { "raw": "{{baseUrl}}/specimens", "host": ["{{baseUrl}}"], "path": ["specimens"] }
+          }
+        },
+        {
+          "name": "GET Detail Specimen (Positif -> 200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ID cocok\", () => pm.expect(pm.response.json().data.id).to.eql(Number(pm.collectionVariables.get('specimenId'))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenA}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/specimens/{{specimenId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["specimens", "{{specimenId}}"]
+            }
+          }
+        },
+        {
+          "name": "PUT Specimen User A oleh User B (Negatif Ownership -> 403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403 Forbidden\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"success = false\", () => pm.expect(pm.response.json().success).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{tokenB}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Percobaan Ambil Alih\",\n  \"biomeId\": 1,\n  \"humidity\": 70,\n  \"temperature\": 20,\n  \"curatorEmail\": \"{{userBEmail}}\",\n  \"status\": \"Critical\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/specimens/{{specimenId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["specimens", "{{specimenId}}"]
+            }
+          }
+        },
+        {
+          "name": "PATCH Specimen User A oleh User B (Negatif Ownership -> 403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403 Forbidden\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{tokenB}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Critical\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/specimens/{{specimenId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["specimens", "{{specimenId}}"]
+            }
+          }
+        },
+        {
+          "name": "DELETE Specimen User A oleh User B (Negatif Ownership -> 403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403 Forbidden\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenB}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/specimens/{{specimenId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["specimens", "{{specimenId}}"]
+            }
+          }
+        },
+        {
+          "name": "PATCH Specimen oleh Pemilik User A (Positif -> 200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Status berubah menjadi Needs Mist\", () => pm.expect(pm.response.json().data.status).to.eql('Needs Mist'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{tokenA}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Needs Mist\",\n  \"notes\": \"Diperbarui oleh pemilik sah\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/specimens/{{specimenId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["specimens", "{{specimenId}}"]
+            }
+          }
+        },
+        {
+          "name": "DELETE Specimen oleh Pemilik User A (Positif -> 204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenA}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/specimens/{{specimenId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["specimens", "{{specimenId}}"]
+            }
+          }
+        },
+        {
+          "name": "GET Specimen Setelah Dihapus (Negatif -> 404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenA}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/specimens/{{specimenId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["specimens", "{{specimenId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Biomes Protected Mutations",
+      "item": [
+        {
+          "name": "POST Biome Tanpa Token (Negatif -> 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Mangrove Brackish\",\n  \"description\": \"Percobaan tanpa token\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/biomes", "host": ["{{baseUrl}}"], "path": ["biomes"] }
+          }
+        },
+        {
+          "name": "POST Biome Dengan Token A (Positif -> 201)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('biomeTempName', 'Biome Uji ' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('biomeId', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{tokenA}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{biomeTempName}}\",\n  \"description\": \"Bioma uji untuk validasi auth\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/biomes", "host": ["{{baseUrl}}"], "path": ["biomes"] }
+          }
+        },
+        {
+          "name": "DELETE Biome Dengan Token A (Positif -> 204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenA}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/biomes/{{biomeId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["biomes", "{{biomeId}}"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

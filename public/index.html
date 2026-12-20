@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TerraPulse — Bio-Habitat &amp; Rare Specimen Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <script src="https://code.iconify.design/iconify-icon/2.3.0/iconify-icon.min.js" defer></script>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">TP</div>
+        <div>
+          <h1 class="brand-title">TerraPulse Lab</h1>
+          <p class="brand-subtitle">Bio-Habitat &amp; Rare Specimen Telemetry</p>
+        </div>
+      </div>
+
+      <div id="topbar-actions" class="topbar-actions hidden">
+        <span id="current-user-pill" class="user-pill">
+          <iconify-icon icon="lucide:user-check" width="15" height="15"></iconify-icon>
+          <span id="current-user-label">Kurator</span>
+        </span>
+        <button type="button" id="sync-btn" class="btn btn-secondary">
+          <span class="btn-dot" aria-hidden="true"></span>
+          Sync Data
+        </button>
+        <button type="button" id="logout-btn" class="btn btn-ghost">
+          <iconify-icon icon="lucide:log-out" width="15" height="15"></iconify-icon>
+          Keluar
+        </button>
+      </div>
+    </header>
+
+    <!-- Auth Panel (Login / Register) -->
+    <section id="auth-section" class="auth-shell" aria-label="Autentikasi Kurator">
+      <div class="panel auth-card">
+        <div class="panel-header">
+          <h2 class="panel-title">Akses Laboratorium</h2>
+          <span class="mode-badge">JWT Auth</span>
+        </div>
+
+        <div class="auth-tabs" role="tablist">
+          <button
+            type="button"
+            id="tab-login"
+            class="auth-tab active"
+            role="tab"
+            aria-selected="true"
+            data-auth-tab="login"
+          >
+            Masuk
+          </button>
+          <button
+            type="button"
+            id="tab-register"
+            class="auth-tab"
+            role="tab"
+            aria-selected="false"
+            data-auth-tab="register"
+          >
+            Daftar Kurator
+          </button>
+        </div>
+
+        <!-- Login Form -->
+        <form id="login-form" novalidate>
+          <div class="field">
+            <label for="login-email">Email Kurator <span class="req">*</span></label>
+            <input
+              type="email"
+              id="login-email"
+              name="email"
+              placeholder="aria.botani@terrapulse.lab"
+              autocomplete="email"
+              required
+            />
+            <p class="error-msg" id="error-login-email" aria-live="polite"></p>
+          </div>
+
+          <div class="field">
+            <label for="login-password">Password <span class="req">*</span></label>
+            <input
+              type="password"
+              id="login-password"
+              name="password"
+              placeholder="Minimal 6 karakter"
+              autocomplete="current-password"
+              required
+            />
+            <p class="error-msg" id="error-login-password" aria-live="polite"></p>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" id="login-submit-btn" class="btn btn-primary">
+              <iconify-icon icon="lucide:log-in" width="16" height="16"></iconify-icon>
+              Masuk ke Lab
+            </button>
+          </div>
+          <p class="auth-hint">
+            Akun demo seed: <span class="mono-meta">aria.botani@terrapulse.lab</span> / <span class="mono-meta">terrapulse123</span>
+          </p>
+        </form>
+
+        <!-- Register Form -->
+        <form id="register-form" class="hidden" novalidate>
+          <div class="field">
+            <label for="register-name">Nama Kurator</label>
+            <input
+              type="text"
+              id="register-name"
+              name="name"
+              placeholder="cth: Citra Moss"
+              autocomplete="name"
+            />
+            <p class="error-msg" id="error-register-name" aria-live="polite"></p>
+          </div>
+
+          <div class="field">
+            <label for="register-email">Email <span class="req">*</span></label>
+            <input
+              type="email"
+              id="register-email"
+              name="email"
+              placeholder="kurator@terrapulse.lab"
+              autocomplete="email"
+              required
+            />
+            <p class="error-msg" id="error-register-email" aria-live="polite"></p>
+          </div>
+
+          <div class="field">
+            <label for="register-password">Password <span class="req">*</span></label>
+            <input
+              type="password"
+              id="register-password"
+              name="password"
+              placeholder="Minimal 6 karakter"
+              autocomplete="new-password"
+              required
+            />
+            <p class="error-msg" id="error-register-password" aria-live="polite"></p>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" id="register-submit-btn" class="btn btn-primary">
+              <iconify-icon icon="lucide:user-plus" width="16" height="16"></iconify-icon>
+              Daftar Akun
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Main 2-Column Workspace -->
+    <main id="workspace-section" class="workspace hidden">
+      <!-- Left Column: Specimen Form -->
+      <aside class="panel form-panel" aria-labelledby="form-heading">
+        <div class="panel-header">
+          <h2 id="form-heading" class="panel-title">Registrasi Spesimen</h2>
+          <span id="form-mode-badge" class="mode-badge">Mode: Tambah</span>
+        </div>
+
+        <form id="specimen-form" novalidate>
+          <input type="hidden" id="specimen-id" value="" />
+
+          <div class="field">
+            <label for="specimen-name">Nama Spesimen / Kode Habitat <span class="req">*</span></label>
+            <input
+              type="text"
+              id="specimen-name"
+              name="name"
+              placeholder="cth: Nepenthes Rajah #04"
+              autocomplete="off"
+              required
+            />
+            <p class="error-msg" id="error-name" aria-live="polite"></p>
+          </div>
+
+          <div class="field">
+            <label for="specimen-biome">Tipe Bioma <span class="req">*</span></label>
+            <select id="specimen-biome" name="biomeId" required>
+              <option value="">-- Pilih Bioma --</option>
+            </select>
+            <p class="error-msg" id="error-biomeId" aria-live="polite"></p>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="specimen-humidity">Kelembapan (%) <span class="req">*</span></label>
+              <input
+                type="number"
+                id="specimen-humidity"
+                name="humidity"
+                min="10"
+                max="100"
+                placeholder="75"
+                required
+              />
+              <p class="error-msg" id="error-humidity" aria-live="polite"></p>
+            </div>
+
+            <div class="field">
+              <label for="specimen-temp">Suhu (&deg;C) <span class="req">*</span></label>
+              <input
+                type="number"
+                id="specimen-temp"
+                name="temperature"
+                min="5"
+                max="45"
+                step="0.5"
+                placeholder="22.5"
+                required
+              />
+              <p class="error-msg" id="error-temperature" aria-live="polite"></p>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="specimen-email">Email Kurator (Alert) <span class="req">*</span></label>
+            <input
+              type="email"
+              id="specimen-email"
+              name="curatorEmail"
+              placeholder="kurator@terrapulse.lab"
+              autocomplete="off"
+              required
+            />
+            <p class="error-msg" id="error-curatorEmail" aria-live="polite"></p>
+          </div>
+
+          <div class="field">
+            <label for="specimen-status">Status Ekosistem <span class="req">*</span></label>
+            <select id="specimen-status" name="status" required>
+              <option value="Optimal">Optimal</option>
+              <option value="Needs Mist">Needs Mist</option>
+              <option value="Critical">Critical</option>
+            </select>
+            <p class="error-msg" id="error-status" aria-live="polite"></p>
+          </div>
+
+          <div class="field">
+            <label for="specimen-notes">Catatan Substrat (Opsional)</label>
+            <input
+              type="text"
+              id="specimen-notes"
+              name="notes"
+              placeholder="cth: Sphagnum moss + perlite 3:1"
+              autocomplete="off"
+            />
+            <p class="error-msg" id="error-notes" aria-live="polite"></p>
+          </div>
+
+          <div class="field">
+            <label for="specimen-image">Foto Spesimen (Opsional, maks. 2 MB)</label>
+            <input
+              type="file"
+              id="specimen-image"
+              name="image"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+            />
+            <div id="image-preview-wrap" class="image-preview-wrap hidden">
+              <img id="image-preview" class="image-preview" src="" alt="Pratinjau foto spesimen" />
+            </div>
+            <p class="error-msg" id="error-image" aria-live="polite"></p>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" id="submit-btn" class="btn btn-primary">
+              Simpan Spesimen
+            </button>
+            <button type="button" id="cancel-edit-btn" class="btn btn-ghost hidden">
+              Batal Edit
+            </button>
+          </div>
+        </form>
+      </aside>
+
+      <!-- Right Column: Telemetry Summary & Dynamic Table -->
+      <section class="content-area" aria-label="Daftar Spesimen dan Telemetri">
+        <!-- KPI Summary Cards -->
+        <div class="kpi-grid" id="kpi-grid">
+          <article class="kpi-card">
+            <span class="kpi-label">Total Habitat</span>
+            <strong class="kpi-value" id="kpi-total">0</strong>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">Status Optimal</span>
+            <strong class="kpi-value accent-green" id="kpi-optimal">0</strong>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">Rata-rata Kelembapan</span>
+            <strong class="kpi-value" id="kpi-humidity">0%</strong>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">Perlu Perhatian</span>
+            <strong class="kpi-value accent-amber" id="kpi-alerts">0</strong>
+          </article>
+        </div>
+
+        <!-- Filter & Search Toolbar -->
+        <div class="panel toolbar-panel">
+          <div class="toolbar">
+            <div class="search-box">
+              <label for="search-input" class="sr-only">Cari spesimen</label>
+              <input
+                type="search"
+                id="search-input"
+                placeholder="Cari nama spesimen, bioma, atau email..."
+              />
+            </div>
+
+            <div class="filter-group">
+              <label for="filter-biome" class="sr-only">Filter Bioma</label>
+              <select id="filter-biome">
+                <option value="ALL">Semua Bioma</option>
+              </select>
+
+              <label for="filter-status" class="sr-only">Filter Status</label>
+              <select id="filter-status">
+                <option value="ALL">Semua Status</option>
+                <option value="Optimal">Optimal</option>
+                <option value="Needs Mist">Needs Mist</option>
+                <option value="Critical">Critical</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dynamic Table Container -->
+        <div class="panel table-panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Daftar Spesimen Terdaftar</h2>
+            <span id="result-count" class="mono-meta">0 item</span>
+          </div>
+
+          <div id="loading-overlay" class="loading-banner hidden" role="status" aria-live="polite">
+            <span class="spinner" aria-hidden="true"></span>
+            <span id="loading-text">Memproses permintaan...</span>
+          </div>
+
+          <div id="error-banner" class="error-banner hidden" role="alert">
+            <span id="error-banner-text">Gagal memuat data.</span>
+            <button type="button" id="error-retry-btn" class="btn btn-secondary btn-sm">Coba Lagi</button>
+          </div>
+
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Spesimen</th>
+                  <th>Bioma</th>
+                  <th>Telemetri</th>
+                  <th>Kurator</th>
+                  <th>Status</th>
+                  <th class="col-actions">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="specimen-tbody"></tbody>
+            </table>
+          </div>
+
+          <div id="empty-state" class="empty-state hidden">
+            <p class="empty-title">Belum ada data spesimen yang cocok.</p>
+            <p class="empty-subtitle">Tambahkan spesimen baru melalui form di sebelah kiri atau ubah filter pencarian.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
